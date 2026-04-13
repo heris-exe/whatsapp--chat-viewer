@@ -1,0 +1,1331 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>WA Viewer — WhatsApp Chat Viewer</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;1,9..40,300&display=swap" rel="stylesheet" />
+
+  <style>
+    /* ─── Design Tokens ─────────────────────────────────────── */
+    :root {
+      --wa-teal-dark:  #075E54;
+      --wa-teal:       #128C7E;
+      --wa-teal-light: #25D366;
+      --wa-green-msg:  #DCF8C6;
+      --wa-bg:         #ECE5DD;
+      --wa-bubble-white: #FFFFFF;
+      --wa-header-text: #FFFFFF;
+      --wa-time-color: #667781;
+      --wa-text-main:  #111B21;
+      --wa-text-secondary: #54656F;
+      --wa-system-bg:  rgba(225,245,254,0.9);
+      --wa-separator:  rgba(225,245,254,0.9);
+      --wa-border:     #D1D7DB;
+
+      --font-display: 'Instrument Serif', Georgia, serif;
+      --font-body: 'DM Sans', sans-serif;
+
+      --radius-bubble: 7.5px;
+      --shadow-bubble: 0 1px 2px rgba(0,0,0,0.13);
+      --shadow-upload: 0 20px 60px rgba(0,0,0,0.12), 0 4px 16px rgba(0,0,0,0.06);
+    }
+
+    /* ─── Reset & Base ──────────────────────────────────────── */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      height: 100%;
+      font-family: var(--font-body);
+      background: var(--wa-bg);
+      color: var(--wa-text-main);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* ─── App Shell ─────────────────────────────────────────── */
+    #app {
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      position: relative;
+    }
+
+    /* ─── Upload Screen ─────────────────────────────────────── */
+    #upload-screen {
+      position: absolute;
+      inset: 0;
+      z-index: 100;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      background: #f0f2f5;
+      padding: 24px;
+      transition: opacity 0.5s ease, transform 0.5s ease;
+    }
+
+    #upload-screen.hidden {
+      opacity: 0;
+      pointer-events: none;
+      transform: scale(0.96);
+    }
+
+    .upload-card {
+      background: #fff;
+      border-radius: 20px;
+      padding: 52px 48px 44px;
+      max-width: 480px;
+      width: 100%;
+      box-shadow: var(--shadow-upload);
+      text-align: center;
+      position: relative;
+      overflow: hidden;
+    }
+
+    /* decorative gradient bar at top of card */
+    .upload-card::before {
+      content: '';
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 5px;
+      background: linear-gradient(90deg, var(--wa-teal-dark), var(--wa-teal-light));
+    }
+
+    .upload-logo {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 68px; height: 68px;
+      background: var(--wa-teal-dark);
+      border-radius: 18px;
+      margin-bottom: 24px;
+      box-shadow: 0 4px 16px rgba(7,94,84,0.25);
+    }
+
+    .upload-logo svg { width: 36px; height: 36px; fill: #fff; }
+
+    .upload-title {
+      font-family: var(--font-display);
+      font-size: 30px;
+      color: var(--wa-text-main);
+      line-height: 1.15;
+      margin-bottom: 8px;
+    }
+
+    .upload-title em {
+      font-style: italic;
+      color: var(--wa-teal);
+    }
+
+    .upload-subtitle {
+      font-size: 14px;
+      color: var(--wa-text-secondary);
+      line-height: 1.6;
+      margin-bottom: 36px;
+    }
+
+    .drop-zone {
+      border: 2px dashed var(--wa-border);
+      border-radius: 14px;
+      padding: 36px 20px;
+      cursor: pointer;
+      transition: border-color 0.2s, background 0.2s;
+      background: #fafafa;
+      position: relative;
+      margin-bottom: 20px;
+    }
+
+    .drop-zone:hover, .drop-zone.dragging {
+      border-color: var(--wa-teal);
+      background: rgba(18,140,126,0.04);
+    }
+
+    .drop-zone input[type="file"] {
+      position: absolute;
+      inset: 0;
+      opacity: 0;
+      cursor: pointer;
+      width: 100%;
+      height: 100%;
+    }
+
+    .drop-icon {
+      width: 44px; height: 44px;
+      margin: 0 auto 12px;
+      color: var(--wa-teal);
+    }
+
+    .drop-label {
+      font-size: 14px;
+      font-weight: 500;
+      color: var(--wa-text-main);
+      margin-bottom: 4px;
+    }
+
+    .drop-hint {
+      font-size: 12px;
+      color: var(--wa-time-color);
+    }
+
+    .upload-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--wa-teal-dark);
+      color: #fff;
+      border: none;
+      border-radius: 10px;
+      padding: 13px 28px;
+      font-family: var(--font-body);
+      font-size: 14px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: background 0.2s, transform 0.1s;
+      width: 100%;
+      justify-content: center;
+    }
+
+    .upload-btn:hover { background: var(--wa-teal); }
+    .upload-btn:active { transform: scale(0.98); }
+
+    .privacy-note {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      margin-top: 18px;
+      font-size: 11.5px;
+      color: var(--wa-time-color);
+    }
+
+    .privacy-note svg { width: 13px; height: 13px; flex-shrink: 0; }
+
+    /* ─── Chat Header ───────────────────────────────────────── */
+    #chat-header {
+      background: var(--wa-teal-dark);
+      padding: 0 16px;
+      height: 60px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-shrink: 0;
+      position: relative;
+      z-index: 10;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.2);
+    }
+
+    .header-back {
+      width: 36px; height: 36px;
+      display: flex; align-items: center; justify-content: center;
+      cursor: pointer;
+      color: rgba(255,255,255,0.85);
+      border-radius: 50%;
+      transition: background 0.15s;
+      flex-shrink: 0;
+    }
+    .header-back:hover { background: rgba(255,255,255,0.1); }
+    .header-back svg { width: 20px; height: 20px; }
+
+    .header-avatar {
+      width: 40px; height: 40px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #128C7E, #25D366);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 16px;
+      font-weight: 600;
+      color: #fff;
+      flex-shrink: 0;
+      cursor: pointer;
+      letter-spacing: -0.5px;
+    }
+
+    .header-info {
+      flex: 1;
+      min-width: 0;
+      cursor: pointer;
+    }
+
+    .header-name {
+      font-size: 15px;
+      font-weight: 600;
+      color: #fff;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      line-height: 1.2;
+    }
+
+    .header-status {
+      font-size: 12px;
+      color: rgba(255,255,255,0.75);
+      line-height: 1.2;
+      margin-top: 1px;
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .header-btn {
+      width: 36px; height: 36px;
+      display: flex; align-items: center; justify-content: center;
+      cursor: pointer;
+      color: rgba(255,255,255,0.85);
+      border-radius: 50%;
+      transition: background 0.15s;
+    }
+    .header-btn:hover { background: rgba(255,255,255,0.1); }
+    .header-btn svg { width: 20px; height: 20px; }
+
+    /* ─── Search Bar (hidden by default) ───────────────────── */
+    #search-bar {
+      background: #fff;
+      height: 52px;
+      display: flex;
+      align-items: center;
+      padding: 0 8px;
+      gap: 8px;
+      flex-shrink: 0;
+      transform: translateY(-100%);
+      transition: transform 0.25s ease;
+      position: relative;
+      z-index: 9;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+    }
+
+    #search-bar.visible { transform: translateY(0); }
+
+    #search-bar input {
+      flex: 1;
+      border: none;
+      outline: none;
+      font-family: var(--font-body);
+      font-size: 14px;
+      color: var(--wa-text-main);
+      background: transparent;
+      padding: 0 8px;
+    }
+
+    #search-bar input::placeholder { color: var(--wa-time-color); }
+
+    .search-icon-btn {
+      width: 36px; height: 36px;
+      display: flex; align-items: center; justify-content: center;
+      cursor: pointer;
+      color: var(--wa-time-color);
+      border-radius: 50%;
+      border: none;
+      background: transparent;
+      transition: background 0.15s;
+    }
+    .search-icon-btn:hover { background: #f0f2f5; color: var(--wa-teal); }
+
+    /* ─── Message List ──────────────────────────────────────── */
+    #message-list {
+      flex: 1;
+      overflow-y: auto;
+      padding: 12px 8px 16px;
+      scroll-behavior: smooth;
+      /* WhatsApp's subtle tile pattern */
+      background-color: var(--wa-bg);
+      background-image: url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%23c8bfb6' fill-opacity='0.18'%3E%3Cpath d='M36 34v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V6h4V4h-4zM6 34v-4H4v4H0v2h4v4h2v-4h4v-2H6zM6 4V0H4v4H0v2h4v4h2V6h4V4H6z'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E");
+    }
+
+    #message-list::-webkit-scrollbar { width: 5px; }
+    #message-list::-webkit-scrollbar-thumb { background: rgba(0,0,0,0.15); border-radius: 3px; }
+
+    /* ─── Date Separator ────────────────────────────────────── */
+    .date-sep {
+      display: flex;
+      justify-content: center;
+      margin: 14px 0 10px;
+    }
+
+    .date-sep span {
+      background: var(--wa-separator);
+      color: var(--wa-text-secondary);
+      font-size: 12px;
+      font-weight: 500;
+      padding: 5px 12px;
+      border-radius: 7.5px;
+      box-shadow: var(--shadow-bubble);
+      letter-spacing: 0.1px;
+    }
+
+    /* ─── System Message ────────────────────────────────────── */
+    .sys-msg {
+      display: flex;
+      justify-content: center;
+      margin: 4px 0;
+    }
+
+    .sys-msg span {
+      background: var(--wa-system-bg);
+      color: var(--wa-text-secondary);
+      font-size: 12px;
+      padding: 5px 14px;
+      border-radius: 7.5px;
+      box-shadow: var(--shadow-bubble);
+      text-align: center;
+      max-width: 80%;
+      line-height: 1.5;
+    }
+
+    /* ─── Message Row ───────────────────────────────────────── */
+    .msg-row {
+      display: flex;
+      margin-bottom: 2px;
+      animation: fadeInUp 0.18s ease both;
+    }
+
+    @keyframes fadeInUp {
+      from { opacity: 0; transform: translateY(6px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    .msg-row.self   { justify-content: flex-end; }
+    .msg-row.other  { justify-content: flex-start; }
+    .msg-row.spaced { margin-bottom: 6px; }
+
+    /* ─── Bubble ────────────────────────────────────────────── */
+    .bubble {
+      max-width: 75%;
+      padding: 6px 7px 8px 9px;
+      border-radius: var(--radius-bubble);
+      box-shadow: var(--shadow-bubble);
+      position: relative;
+      word-break: break-word;
+      line-height: 1.45;
+    }
+
+    /* Tail using pseudo-elements */
+    .bubble::before {
+      content: '';
+      position: absolute;
+      bottom: 0;
+      width: 0; height: 0;
+    }
+
+    .msg-row.self .bubble {
+      background: var(--wa-green-msg);
+      border-bottom-right-radius: 0;
+    }
+    .msg-row.self .bubble::before {
+      right: -8px;
+      border-left: 8px solid var(--wa-green-msg);
+      border-bottom: 8px solid transparent;
+    }
+
+    .msg-row.other .bubble {
+      background: var(--wa-bubble-white);
+      border-bottom-left-radius: 0;
+    }
+    .msg-row.other .bubble::before {
+      left: -8px;
+      border-right: 8px solid var(--wa-bubble-white);
+      border-bottom: 8px solid transparent;
+    }
+
+    /* Remove tail for grouped (consecutive) messages */
+    .msg-row.grouped .bubble { border-radius: var(--radius-bubble); }
+    .msg-row.grouped .bubble::before { display: none; }
+
+    /* ─── Author Name (group chats) ─────────────────────────── */
+    .author-name {
+      font-size: 12.5px;
+      font-weight: 600;
+      margin-bottom: 3px;
+      line-height: 1.2;
+    }
+
+    /* ─── Message Text ──────────────────────────────────────── */
+    .msg-text {
+      font-size: 14.2px;
+      color: var(--wa-text-main);
+      padding-right: 52px; /* space for timestamp */
+    }
+
+    /* ─── Time + Status ─────────────────────────────────────── */
+    .msg-meta {
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 3px;
+      margin-top: -4px;
+      float: right;
+      margin-left: 6px;
+    }
+
+    .msg-time {
+      font-size: 11px;
+      color: var(--wa-time-color);
+      white-space: nowrap;
+      line-height: 1;
+    }
+
+    .msg-ticks svg { width: 15px; height: 11px; }
+    .ticks-blue { color: #53BDEB; }
+    .ticks-gray { color: var(--wa-time-color); }
+
+    /* ─── Media Omitted Placeholder ─────────────────────────── */
+    .media-omitted {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: rgba(0,0,0,0.05);
+      border-radius: 6px;
+      padding: 10px 12px;
+      min-width: 200px;
+      margin-bottom: 4px;
+    }
+
+    .media-omitted-icon {
+      width: 32px; height: 32px;
+      background: rgba(0,0,0,0.1);
+      border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      flex-shrink: 0;
+      color: var(--wa-time-color);
+    }
+
+    .media-omitted-icon svg { width: 16px; height: 16px; }
+
+    .media-omitted-text {
+      font-size: 13px;
+      color: var(--wa-time-color);
+      line-height: 1.3;
+      font-style: italic;
+    }
+
+    /* ─── Image Bubble ──────────────────────────────────────── */
+    .msg-image {
+      border-radius: 6px;
+      overflow: hidden;
+      max-width: 280px;
+      margin-bottom: 4px;
+      cursor: pointer;
+      position: relative;
+    }
+
+    .msg-image img {
+      width: 100%;
+      display: block;
+      max-height: 220px;
+      object-fit: cover;
+      transition: filter 0.2s;
+    }
+
+    .msg-image:hover img { filter: brightness(0.9); }
+
+    /* ─── Audio Player ──────────────────────────────────────── */
+    .audio-player {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 200px;
+      padding: 4px 0 6px;
+    }
+
+    .audio-play-btn {
+      width: 40px; height: 40px;
+      background: var(--wa-teal-dark);
+      border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      cursor: pointer;
+      flex-shrink: 0;
+      color: #fff;
+      border: none;
+      transition: background 0.2s, transform 0.1s;
+    }
+
+    .audio-play-btn:hover { background: var(--wa-teal); }
+    .audio-play-btn:active { transform: scale(0.94); }
+    .audio-play-btn svg { width: 18px; height: 18px; }
+
+    .audio-waveform {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      gap: 2px;
+      height: 28px;
+    }
+
+    .wave-bar {
+      width: 3px;
+      border-radius: 2px;
+      background: rgba(0,0,0,0.2);
+      animation: waveIdle 1.4s ease-in-out infinite;
+    }
+
+    .msg-row.self .wave-bar { background: rgba(0,100,70,0.25); }
+
+    @keyframes waveIdle {
+      0%, 100% { opacity: 0.4; }
+      50%       { opacity: 1; }
+    }
+
+    .audio-dur {
+      font-size: 11.5px;
+      color: var(--wa-time-color);
+      flex-shrink: 0;
+    }
+
+    /* ─── Document Card ─────────────────────────────────────── */
+    .doc-card {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: rgba(0,0,0,0.04);
+      border-radius: 8px;
+      padding: 10px 12px;
+      min-width: 210px;
+      margin-bottom: 4px;
+    }
+
+    .doc-icon {
+      width: 36px; height: 36px;
+      background: #e53935;
+      border-radius: 8px;
+      display: flex; align-items: center; justify-content: center;
+      flex-shrink: 0;
+      color: #fff;
+      font-size: 11px;
+      font-weight: 700;
+    }
+
+    .doc-info { min-width: 0; }
+
+    .doc-name {
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--wa-text-main);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .doc-size {
+      font-size: 11px;
+      color: var(--wa-time-color);
+      margin-top: 2px;
+    }
+
+    /* ─── Deleted Message ───────────────────────────────────── */
+    .deleted-msg {
+      font-style: italic;
+      color: var(--wa-time-color);
+      font-size: 13.5px;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .deleted-msg svg { width: 15px; height: 15px; flex-shrink: 0; }
+
+    /* ─── Emoji-only large bubble ───────────────────────────── */
+    .emoji-only .msg-text { font-size: 32px; line-height: 1.2; padding-right: 60px; }
+    .emoji-only .bubble { background: transparent !important; box-shadow: none; }
+    .emoji-only .bubble::before { display: none; }
+
+    /* ─── Lightbox ──────────────────────────────────────────── */
+    #lightbox {
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.92);
+      z-index: 1000;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.25s;
+    }
+
+    #lightbox.open { opacity: 1; pointer-events: all; }
+
+    #lightbox img {
+      max-width: 92vw;
+      max-height: 90vh;
+      object-fit: contain;
+      border-radius: 4px;
+    }
+
+    .lightbox-close {
+      position: absolute;
+      top: 16px; right: 16px;
+      width: 40px; height: 40px;
+      background: rgba(255,255,255,0.15);
+      border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      cursor: pointer;
+      color: #fff;
+      transition: background 0.15s;
+    }
+
+    .lightbox-close:hover { background: rgba(255,255,255,0.28); }
+    .lightbox-close svg { width: 20px; height: 20px; }
+
+    /* ─── Input Bar ─────────────────────────────────────────── */
+    #input-bar {
+      background: #f0f2f5;
+      padding: 8px 10px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .input-emoji-btn, .input-attach-btn {
+      width: 38px; height: 38px;
+      display: flex; align-items: center; justify-content: center;
+      color: var(--wa-time-color);
+      cursor: pointer;
+      border-radius: 50%;
+      transition: background 0.15s;
+      border: none;
+      background: transparent;
+      flex-shrink: 0;
+    }
+
+    .input-emoji-btn:hover, .input-attach-btn:hover {
+      background: rgba(0,0,0,0.07);
+      color: var(--wa-teal-dark);
+    }
+
+    .input-emoji-btn svg, .input-attach-btn svg { width: 22px; height: 22px; }
+
+    .input-box {
+      flex: 1;
+      background: #fff;
+      border-radius: 22px;
+      padding: 10px 16px;
+      font-family: var(--font-body);
+      font-size: 14px;
+      color: var(--wa-text-main);
+      border: none;
+      outline: none;
+      line-height: 1.4;
+      min-height: 42px;
+      max-height: 120px;
+      resize: none;
+      overflow-y: auto;
+    }
+
+    .input-box::placeholder { color: var(--wa-time-color); }
+
+    .input-mic-btn {
+      width: 48px; height: 48px;
+      background: var(--wa-teal-dark);
+      border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      cursor: pointer;
+      color: #fff;
+      border: none;
+      flex-shrink: 0;
+      transition: background 0.2s, transform 0.1s;
+      box-shadow: 0 2px 8px rgba(7,94,84,0.3);
+    }
+
+    .input-mic-btn:hover { background: var(--wa-teal); }
+    .input-mic-btn:active { transform: scale(0.94); }
+    .input-mic-btn svg { width: 22px; height: 22px; }
+
+    /* ─── Participant Selector Banner ───────────────────────── */
+    #participant-banner {
+      background: #fff3cd;
+      border-bottom: 1px solid #ffc107;
+      padding: 10px 16px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-shrink: 0;
+    }
+
+    #participant-banner p {
+      flex: 1;
+      font-size: 13px;
+      color: #664d03;
+      line-height: 1.4;
+    }
+
+    .participant-select {
+      padding: 5px 10px;
+      border-radius: 7px;
+      border: 1px solid #ffc107;
+      font-family: var(--font-body);
+      font-size: 13px;
+      background: #fff;
+      color: var(--wa-text-main);
+      cursor: pointer;
+    }
+
+    /* ─── "New file" floating pill ──────────────────────────── */
+    #load-new-btn {
+      position: absolute;
+      top: 72px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: var(--wa-teal-dark);
+      color: #fff;
+      font-size: 12.5px;
+      font-weight: 500;
+      padding: 6px 16px;
+      border-radius: 20px;
+      cursor: pointer;
+      z-index: 20;
+      border: none;
+      font-family: var(--font-body);
+      box-shadow: 0 2px 8px rgba(7,94,84,0.35);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      transition: background 0.2s;
+    }
+
+    #load-new-btn:hover { background: var(--wa-teal); }
+    #load-new-btn svg { width: 14px; height: 14px; }
+
+    /* ─── Responsive ────────────────────────────────────────── */
+    @media (max-width: 480px) {
+      .upload-card { padding: 40px 24px 32px; }
+      .upload-title { font-size: 26px; }
+      .bubble { max-width: 88%; }
+    }
+
+    /* ─── Scroll-to-bottom fab ──────────────────────────────── */
+    #scroll-fab {
+      position: absolute;
+      bottom: 80px;
+      right: 14px;
+      width: 40px; height: 40px;
+      background: #fff;
+      border-radius: 50%;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.2);
+      display: flex; align-items: center; justify-content: center;
+      cursor: pointer;
+      color: var(--wa-time-color);
+      z-index: 5;
+      opacity: 0;
+      transform: scale(0.8);
+      transition: opacity 0.2s, transform 0.2s;
+      border: none;
+    }
+
+    #scroll-fab.visible { opacity: 1; transform: scale(1); }
+    #scroll-fab svg { width: 20px; height: 20px; }
+  </style>
+</head>
+<body>
+<div id="app">
+
+  <!-- ══════════════════════════════════════════════════
+       UPLOAD SCREEN
+  ══════════════════════════════════════════════════ -->
+  <div id="upload-screen">
+    <div class="upload-card">
+      <div class="upload-logo">
+        <!-- WhatsApp-style phone icon -->
+        <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+          <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347z"/>
+          <path d="M12 0C5.373 0 0 5.373 0 12c0 2.126.558 4.122 1.532 5.852L.057 23.572a.5.5 0 0 0 .614.614l5.72-1.475A11.952 11.952 0 0 0 12 24c6.627 0 12-5.373 12-12S18.627 0 12 0zm0 22c-1.88 0-3.638-.49-5.163-1.345l-.37-.213-3.815.984.998-3.739-.228-.382A9.953 9.953 0 0 1 2 12C2 6.477 6.477 2 12 2s10 4.477 10 10-4.477 10-10 10z"/>
+        </svg>
+      </div>
+
+      <h1 class="upload-title">Your chats,<br><em>beautifully rendered</em></h1>
+      <p class="upload-subtitle">Drop your WhatsApp export and read it just like the real app. Supports both Android &amp; iOS exports, with or without media.</p>
+
+      <div class="drop-zone" id="drop-zone">
+        <input type="file" id="file-input" accept=".zip,.txt" />
+        <svg class="drop-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75V16.5m-13.5-9L12 3m0 0 4.5 4.5M12 3v13.5" />
+        </svg>
+        <p class="drop-label">Drag &amp; drop your file here</p>
+        <p class="drop-hint">ZIP or TXT · Android &amp; iOS supported</p>
+      </div>
+
+      <button class="upload-btn" onclick="document.getElementById('file-input').click()">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M2.25 12.75V12A2.25 2.25 0 0 1 4.5 9.75h15A2.25 2.25 0 0 1 21.75 12v.75m-8.69-6.44-2.12-2.12a1.5 1.5 0 0 0-1.061-.44H4.5A2.25 2.25 0 0 0 2.25 6v12a2.25 2.25 0 0 0 2.25 2.25h15A2.25 2.25 0 0 0 21.75 18V9a2.25 2.25 0 0 0-2.25-2.25h-5.379a1.5 1.5 0 0 1-1.06-.44Z" />
+        </svg>
+        Choose File
+      </button>
+
+      <p class="privacy-note">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M16.5 10.5V6.75a4.5 4.5 0 1 0-9 0v3.75m-.75 11.25h10.5a2.25 2.25 0 0 0 2.25-2.25v-6.75a2.25 2.25 0 0 0-2.25-2.25H6.75a2.25 2.25 0 0 0-2.25 2.25v6.75a2.25 2.25 0 0 0 2.25 2.25Z" />
+        </svg>
+        Processed entirely in your browser. Nothing is uploaded.
+      </p>
+    </div>
+  </div>
+
+
+  <!-- ══════════════════════════════════════════════════
+       CHAT VIEW (revealed after upload)
+  ══════════════════════════════════════════════════ -->
+
+  <!-- Header -->
+  <div id="chat-header">
+    <div class="header-back" onclick="showUpload()">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M10.5 19.5 3 12m0 0 7.5-7.5M3 12h18" />
+      </svg>
+    </div>
+    <div class="header-avatar" id="header-avatar">AK</div>
+    <div class="header-info">
+      <div class="header-name" id="header-name">Amara K.</div>
+      <div class="header-status">tap here for contact info</div>
+    </div>
+    <div class="header-actions">
+      <div class="header-btn" onclick="toggleSearch()" title="Search">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path stroke-linecap="round" stroke-linejoin="round" d="m21 21-5.197-5.197m0 0A7.5 7.5 0 1 0 5.196 5.196a7.5 7.5 0 0 0 10.607 10.607Z" />
+        </svg>
+      </div>
+      <div class="header-btn" title="More options">
+        <svg viewBox="0 0 24 24" fill="currentColor">
+          <circle cx="12" cy="5" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="12" cy="19" r="1.5"/>
+        </svg>
+      </div>
+    </div>
+  </div>
+
+  <!-- Search Bar -->
+  <div id="search-bar">
+    <button class="search-icon-btn" onclick="toggleSearch()">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12" />
+      </svg>
+    </button>
+    <input type="text" id="search-input" placeholder="Search messages…" oninput="filterMessages(this.value)" />
+    <button class="search-icon-btn">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <path stroke-linecap="round" stroke-linejoin="round" d="m21 21-5.197-5.197m0 0A7.5 7.5 0 1 0 5.196 5.196a7.5 7.5 0 0 0 10.607 10.607Z" />
+      </svg>
+    </button>
+  </div>
+
+  <!-- Message List -->
+  <div id="message-list">
+
+    <!-- Date separator -->
+    <div class="date-sep"><span>21 January 2024</span></div>
+
+    <!-- System message -->
+    <div class="sys-msg">
+      <span>🔒 Messages and calls are end-to-end encrypted. No one outside of this chat, not even WhatsApp, can read or listen to them.</span>
+    </div>
+
+    <!-- Incoming -->
+    <div class="msg-row other spaced">
+      <div class="bubble">
+        <div class="msg-text">Hey! Did you finish the design review? 👀</div>
+        <div class="msg-meta">
+          <span class="msg-time">09:14</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Self message -->
+    <div class="msg-row self">
+      <div class="bubble">
+        <div class="msg-text">Yeah just wrapped it up. Sent the Figma link to Isaac. The dashboard rework looks really solid this time around</div>
+        <div class="msg-meta">
+          <span class="msg-time">09:16</span>
+          <span class="msg-ticks ticks-blue">
+            <svg viewBox="0 0 16 11" fill="currentColor"><path d="M11.071.653a.75.75 0 0 1 1.06 1.061L6.72 7.125l-.53-.531 4.88-5.94zM1.22 5.47l4.5 4.5-.53.53-4.5-4.5L1.22 5.47zm5.5 4.5-1.06-1.061L11.07 2.8l1.061 1.06-5.41 6.11z"/></svg>
+          </span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Grouped self message (no tail) -->
+    <div class="msg-row self grouped spaced">
+      <div class="bubble">
+        <div class="msg-text">There are a few token inconsistencies Ife flagged, but nothing major</div>
+        <div class="msg-meta">
+          <span class="msg-time">09:17</span>
+          <span class="msg-ticks ticks-blue">
+            <svg viewBox="0 0 16 11" fill="currentColor"><path d="M11.071.653a.75.75 0 0 1 1.06 1.061L6.72 7.125l-.53-.531 4.88-5.94zM1.22 5.47l4.5 4.5-.53.53-4.5-4.5L1.22 5.47zm5.5 4.5-1.06-1.061L11.07 2.8l1.061 1.06-5.41 6.11z"/></svg>
+          </span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Incoming with image -->
+    <div class="msg-row other spaced">
+      <div class="bubble">
+        <div class="msg-image" onclick="openLightbox(this)">
+          <!-- Using a placeholder gradient image for demo -->
+          <img src="https://images.unsplash.com/photo-1555421689-d68471e189f2?w=600&q=80" alt="Shared image" loading="lazy" />
+        </div>
+        <div class="msg-text" style="font-size:13px; color: var(--wa-time-color); padding-right: 52px;">That last sprint screenshot 🔥</div>
+        <div class="msg-meta">
+          <span class="msg-time">09:22</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Self emoji-only -->
+    <div class="msg-row self emoji-only spaced">
+      <div class="bubble">
+        <div class="msg-text">🔥🔥</div>
+        <div class="msg-meta">
+          <span class="msg-time">09:23</span>
+          <span class="msg-ticks ticks-gray">
+            <svg viewBox="0 0 16 11" fill="currentColor"><path d="M11.071.653a.75.75 0 0 1 1.06 1.061L6.72 7.125l-.53-.531 4.88-5.94zM1.22 5.47l4.5 4.5-.53.53-4.5-4.5L1.22 5.47zm5.5 4.5-1.06-1.061L11.07 2.8l1.061 1.06-5.41 6.11z"/></svg>
+          </span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Date separator -->
+    <div class="date-sep"><span>22 January 2024</span></div>
+
+    <!-- Media omitted -->
+    <div class="msg-row other spaced">
+      <div class="bubble">
+        <div class="media-omitted">
+          <div class="media-omitted-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="m2.25 15.75 5.159-5.159a2.25 2.25 0 0 1 3.182 0l5.159 5.159m-1.5-1.5 1.409-1.409a2.25 2.25 0 0 1 3.182 0l2.909 2.909m-18 3.75h16.5a1.5 1.5 0 0 0 1.5-1.5V6a1.5 1.5 0 0 0-1.5-1.5H3.75A1.5 1.5 0 0 0 2.25 6v12a1.5 1.5 0 0 0 1.5 1.5Zm10.5-11.25h.008v.008h-.008V8.25Zm.375 0a.375.375 0 1 1-.75 0 .375.375 0 0 1 .75 0Z" />
+            </svg>
+          </div>
+          <div class="media-omitted-text">Media not included in export</div>
+        </div>
+        <div class="msg-meta">
+          <span class="msg-time">11:05</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Audio voice note -->
+    <div class="msg-row other spaced">
+      <div class="bubble">
+        <div class="audio-player">
+          <button class="audio-play-btn">
+            <svg viewBox="0 0 24 24" fill="currentColor">
+              <path d="M8 5.14v14l11-7-11-7z"/>
+            </svg>
+          </button>
+          <div class="audio-waveform" id="waveform-demo">
+            <!-- bars injected by JS -->
+          </div>
+          <span class="audio-dur">0:42</span>
+        </div>
+        <div class="msg-meta">
+          <span class="msg-time">11:09</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Self voice note -->
+    <div class="msg-row self spaced">
+      <div class="bubble">
+        <div class="audio-player">
+          <button class="audio-play-btn">
+            <svg viewBox="0 0 24 24" fill="currentColor">
+              <path d="M8 5.14v14l11-7-11-7z"/>
+            </svg>
+          </button>
+          <div class="audio-waveform" id="waveform-self">
+          </div>
+          <span class="audio-dur">0:17</span>
+        </div>
+        <div class="msg-meta">
+          <span class="msg-time">11:11</span>
+          <span class="msg-ticks ticks-blue">
+            <svg viewBox="0 0 16 11" fill="currentColor"><path d="M11.071.653a.75.75 0 0 1 1.06 1.061L6.72 7.125l-.53-.531 4.88-5.94zM1.22 5.47l4.5 4.5-.53.53-4.5-4.5L1.22 5.47zm5.5 4.5-1.06-1.061L11.07 2.8l1.061 1.06-5.41 6.11z"/></svg>
+          </span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Document -->
+    <div class="msg-row self spaced">
+      <div class="bubble">
+        <div class="doc-card">
+          <div class="doc-icon">PDF</div>
+          <div class="doc-info">
+            <div class="doc-name">FieldGrid_Q1_Report.pdf</div>
+            <div class="doc-size">2.4 MB · PDF Document</div>
+          </div>
+        </div>
+        <div class="msg-meta">
+          <span class="msg-time">11:14</span>
+          <span class="msg-ticks ticks-blue">
+            <svg viewBox="0 0 16 11" fill="currentColor"><path d="M11.071.653a.75.75 0 0 1 1.06 1.061L6.72 7.125l-.53-.531 4.88-5.94zM1.22 5.47l4.5 4.5-.53.53-4.5-4.5L1.22 5.47zm5.5 4.5-1.06-1.061L11.07 2.8l1.061 1.06-5.41 6.11z"/></svg>
+          </span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Incoming -->
+    <div class="msg-row other spaced">
+      <div class="bubble">
+        <div class="msg-text">Got it, will review before EOD 🙏</div>
+        <div class="msg-meta">
+          <span class="msg-time">11:18</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- System message -->
+    <div class="sys-msg" style="margin: 10px 0;">
+      <span>Amara K. missed a voice call from you</span>
+    </div>
+
+    <!-- Deleted message -->
+    <div class="msg-row other spaced">
+      <div class="bubble">
+        <div class="deleted-msg">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M18.364 18.364A9 9 0 0 0 5.636 5.636m12.728 12.728A9 9 0 0 1 5.636 5.636m12.728 12.728L5.636 5.636" />
+          </svg>
+          This message was deleted
+        </div>
+        <div class="msg-meta">
+          <span class="msg-time">14:03</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Date separator -->
+    <div class="date-sep"><span>Today</span></div>
+
+    <!-- Incoming long message -->
+    <div class="msg-row other spaced">
+      <div class="bubble">
+        <div class="msg-text">Hey, quick question — for the Friday recap, do you want me to include the Expo build fixes or just the API changes? I feel like the Expo stuff might confuse Isaac since it's pretty deep in the RN internals</div>
+        <div class="msg-meta">
+          <span class="msg-time">09:02</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Self -->
+    <div class="msg-row self">
+      <div class="bubble">
+        <div class="msg-text">Include both, but frame the Expo one in plain language. Something like "fixed keyboard hiding input fields on iPhone" — that's all Isaac needs to know</div>
+        <div class="msg-meta">
+          <span class="msg-time">09:05</span>
+          <span class="msg-ticks ticks-blue">
+            <svg viewBox="0 0 16 11" fill="currentColor"><path d="M11.071.653a.75.75 0 0 1 1.06 1.061L6.72 7.125l-.53-.531 4.88-5.94zM1.22 5.47l4.5 4.5-.53.53-4.5-4.5L1.22 5.47zm5.5 4.5-1.06-1.061L11.07 2.8l1.061 1.06-5.41 6.11z"/></svg>
+          </span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Grouped self -->
+    <div class="msg-row self grouped spaced">
+      <div class="bubble">
+        <div class="msg-text">Basically translate everything to business impact language 😄</div>
+        <div class="msg-meta">
+          <span class="msg-time">09:05</span>
+          <span class="msg-ticks ticks-blue">
+            <svg viewBox="0 0 16 11" fill="currentColor"><path d="M11.071.653a.75.75 0 0 1 1.06 1.061L6.72 7.125l-.53-.531 4.88-5.94zM1.22 5.47l4.5 4.5-.53.53-4.5-4.5L1.22 5.47zm5.5 4.5-1.06-1.061L11.07 2.8l1.061 1.06-5.41 6.11z"/></svg>
+          </span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Incoming -->
+    <div class="msg-row other spaced">
+      <div class="bubble">
+        <div class="msg-text">Haha yeah exactly. Okay sending it over soon 👌</div>
+        <div class="msg-meta">
+          <span class="msg-time">09:08</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Latest self -->
+    <div class="msg-row self spaced">
+      <div class="bubble">
+        <div class="msg-text">Perfect 🙌</div>
+        <div class="msg-meta">
+          <span class="msg-time">09:08</span>
+          <span class="msg-ticks ticks-gray">
+            <svg viewBox="0 0 16 11" fill="currentColor"><path d="M11.071.653a.75.75 0 0 1 1.06 1.061L6.72 7.125l-.53-.531 4.88-5.94zM1.22 5.47l4.5 4.5-.53.53-4.5-4.5L1.22 5.47zm5.5 4.5-1.06-1.061L11.07 2.8l1.061 1.06-5.41 6.11z"/></svg>
+          </span>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- /message-list -->
+
+  <!-- Scroll to bottom FAB -->
+  <button id="scroll-fab" onclick="scrollToBottom()">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+      <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 8.25l-7.5 7.5-7.5-7.5" />
+    </svg>
+  </button>
+
+  <!-- Load new file button -->
+  <button id="load-new-btn" onclick="showUpload()">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+      <path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75V16.5m-13.5-9L12 3m0 0 4.5 4.5M12 3v13.5" />
+    </svg>
+    Load another file
+  </button>
+
+  <!-- Input Bar (decorative in this mockup) -->
+  <div id="input-bar">
+    <button class="input-emoji-btn">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M15.182 15.182a4.5 4.5 0 0 1-6.364 0M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0ZM9.75 9.75c0 .414-.168.75-.375.75S9 10.164 9 9.75 9.168 9 9.375 9s.375.336.375.75Zm-.375 0h.008v.015h-.008V9.75Zm5.625 0c0 .414-.168.75-.375.75s-.375-.336-.375-.75.168-.75.375-.75.375.336.375.75Zm-.375 0h.008v.015h-.008V9.75Z" />
+      </svg>
+    </button>
+    <button class="input-attach-btn">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75">
+        <path stroke-linecap="round" stroke-linejoin="round" d="m18.375 12.739-7.693 7.693a4.5 4.5 0 0 1-6.364-6.364l10.94-10.94A3 3 0 1 1 19.5 7.372L8.552 18.32m.009-.01-.01.01m5.699-9.941-7.81 7.81a1.5 1.5 0 0 0 2.112 2.13" />
+      </svg>
+    </button>
+    <textarea class="input-box" rows="1" placeholder="Message" readonly></textarea>
+    <button class="input-mic-btn">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M12 18.75a6 6 0 0 0 6-6v-1.5m-6 7.5a6 6 0 0 1-6-6v-1.5m6 7.5v3.75m-3.75 0h7.5M12 15.75a3 3 0 0 1-3-3V4.5a3 3 0 1 1 6 0v8.25a3 3 0 0 1-3 3Z" />
+      </svg>
+    </button>
+  </div>
+
+</div><!-- /app -->
+
+
+<!-- Lightbox -->
+<div id="lightbox" onclick="closeLightbox()">
+  <div class="lightbox-close" onclick="closeLightbox()">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+      <path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12" />
+    </svg>
+  </div>
+  <img id="lightbox-img" src="" alt="Full size image" />
+</div>
+
+
+<script>
+  /* ─── Initial state: show chat (upload screen hidden on demo) ── */
+  /* In a real build, upload-screen would be visible first.
+     For this mockup we show the chat immediately and let you
+     click "Load another file" to go back to the upload screen. */
+
+  const uploadScreen = document.getElementById('upload-screen');
+  const chatHeader   = document.getElementById('chat-header');
+  const loadNewBtn   = document.getElementById('load-new-btn');
+  const messageList  = document.getElementById('message-list');
+  const searchBar    = document.getElementById('search-bar');
+
+  // Hide upload screen on load (demo mode — chat is already visible)
+  uploadScreen.classList.add('hidden');
+
+  function showUpload() {
+    uploadScreen.classList.remove('hidden');
+    loadNewBtn.style.display = 'none';
+  }
+
+  function hideUpload() {
+    uploadScreen.classList.add('hidden');
+    loadNewBtn.style.display = 'flex';
+  }
+
+  /* ─── File input triggers demo transition ─── */
+  const fileInput = document.getElementById('file-input');
+  fileInput.addEventListener('change', () => {
+    if (fileInput.files.length > 0) {
+      const fileName = fileInput.files[0].name.replace(/\.(zip|txt)$/i, '').replace(/_/g, ' ');
+      document.getElementById('header-name').textContent = fileName || 'Chat';
+      document.getElementById('header-avatar').textContent = fileName.charAt(0).toUpperCase() || '?';
+      hideUpload();
+    }
+  });
+
+  /* ─── Drag and drop ─── */
+  const dropZone = document.getElementById('drop-zone');
+  dropZone.addEventListener('dragover', e => { e.preventDefault(); dropZone.classList.add('dragging'); });
+  dropZone.addEventListener('dragleave', () => dropZone.classList.remove('dragging'));
+  dropZone.addEventListener('drop', e => {
+    e.preventDefault();
+    dropZone.classList.remove('dragging');
+    hideUpload();
+  });
+
+  /* ─── Search toggle ─── */
+  let searchOpen = false;
+  function toggleSearch() {
+    searchOpen = !searchOpen;
+    searchBar.classList.toggle('visible', searchOpen);
+    if (searchOpen) document.getElementById('search-input').focus();
+    else { document.getElementById('search-input').value = ''; filterMessages(''); }
+  }
+
+  function filterMessages(query) {
+    const rows = messageList.querySelectorAll('.msg-row');
+    const q = query.toLowerCase().trim();
+    rows.forEach(row => {
+      const textEl = row.querySelector('.msg-text');
+      if (!textEl) { row.style.opacity = '1'; return; }
+      if (!q) { row.style.opacity = '1'; textEl.innerHTML = textEl.textContent; return; }
+      const text = textEl.textContent;
+      if (text.toLowerCase().includes(q)) {
+        row.style.opacity = '1';
+        const regex = new RegExp(`(${q})`, 'gi');
+        textEl.innerHTML = text.replace(regex, '<mark style="background:#FFE082;border-radius:2px;padding:0 1px">$1</mark>');
+      } else {
+        row.style.opacity = '0.3';
+      }
+    });
+  }
+
+  /* ─── Waveform generation ─── */
+  function buildWaveform(containerId, bars = 28) {
+    const el = document.getElementById(containerId);
+    if (!el) return;
+    const heights = [3,6,10,16,22,18,14,20,26,18,12,22,28,20,14,10,18,24,16,10,20,26,18,14,10,6,4,3];
+    heights.slice(0, bars).forEach((h, i) => {
+      const bar = document.createElement('div');
+      bar.className = 'wave-bar';
+      bar.style.height = `${Math.max(3, h)}px`;
+      bar.style.animationDelay = `${i * 60}ms`;
+      el.appendChild(bar);
+    });
+  }
+
+  buildWaveform('waveform-demo', 24);
+  buildWaveform('waveform-self', 16);
+
+  /* ─── Lightbox ─── */
+  function openLightbox(el) {
+    const img = el.querySelector('img');
+    if (!img) return;
+    document.getElementById('lightbox-img').src = img.src;
+    document.getElementById('lightbox').classList.add('open');
+  }
+
+  function closeLightbox() {
+    document.getElementById('lightbox').classList.remove('open');
+  }
+
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') { closeLightbox(); if (searchOpen) toggleSearch(); } });
+
+  /* ─── Scroll FAB ─── */
+  const scrollFab = document.getElementById('scroll-fab');
+  messageList.addEventListener('scroll', () => {
+    const fromBottom = messageList.scrollHeight - messageList.scrollTop - messageList.clientHeight;
+    scrollFab.classList.toggle('visible', fromBottom > 200);
+  });
+
+  function scrollToBottom() {
+    messageList.scrollTo({ top: messageList.scrollHeight, behavior: 'smooth' });
+  }
+
+  /* ─── Auto-scroll to bottom on load ─── */
+  requestAnimationFrame(() => { messageList.scrollTop = messageList.scrollHeight; });
+</script>
+
+</body>
+</html>

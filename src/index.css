@@ -1,0 +1,64 @@
+:root {
+  --wa-teal-dark: #075e54;
+  --wa-teal: #128c7e;
+  --wa-teal-light: #25d366;
+  --wa-green-msg: #dcf8c6;
+  --wa-bg: #ece5dd;
+  --wa-bubble-white: #ffffff;
+  --wa-header-text: #ffffff;
+  --wa-time-color: #667781;
+  --wa-text-main: #111b21;
+  --wa-text-secondary: #54656f;
+  --wa-system-bg: rgba(225, 245, 254, 0.9);
+  --wa-separator: rgba(225, 245, 254, 0.9);
+  --wa-border: #d1d7db;
+
+  --font-display: 'Instrument Serif', Georgia, serif;
+  --font-body: 'DM Sans', sans-serif;
+
+  --radius-bubble: 7.5px;
+  --shadow-bubble: 0 1px 2px rgba(0, 0, 0, 0.13);
+  --shadow-upload: 0 20px 60px rgba(0, 0, 0, 0.12), 0 4px 16px rgba(0, 0, 0, 0.06);
+
+  /* Aliases used earlier in the app */
+  --wa-header: var(--wa-teal-dark);
+  --wa-text: var(--wa-text-main);
+  --wa-muted: var(--wa-time-color);
+  --wa-chip-bg: var(--wa-separator);
+  --wa-upload-border: var(--wa-border);
+  --wa-upload-bg: #fafafa;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  height: 100%;
+  width: 100%;
+  margin: 0;
+}
+
+#root {
+  height: 100%;
+  width: 100%;
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+}
+
+body {
+  font-family: var(--font-body);
+  background: var(--wa-bg);
+  color: var(--wa-text-main);
+  -webkit-font-smoothing: antialiased;
+}
+
+.wa-search-hit {
+  background: #ffe082;
+  border-radius: 2px;
+  padding: 0 1px;
+}

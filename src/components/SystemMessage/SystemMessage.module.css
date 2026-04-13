@@ -1,0 +1,18 @@
+.wrap {
+  display: flex;
+  justify-content: center;
+  margin: 4px 0;
+}
+
+.pill {
+  max-width: 80%;
+  text-align: center;
+  background: var(--wa-system-bg);
+  color: var(--wa-text-secondary);
+  font-size: 12px;
+  padding: 5px 14px;
+  border-radius: 7.5px;
+  box-shadow: var(--shadow-bubble);
+  line-height: 1.5;
+  white-space: pre-wrap;
+}

@@ -1,0 +1,17 @@
+.wrap {
+  display: flex;
+  justify-content: center;
+  margin: 14px 0 10px;
+}
+
+.chip {
+  display: inline-block;
+  background: var(--wa-separator);
+  color: var(--wa-text-secondary);
+  font-size: 12px;
+  font-weight: 500;
+  padding: 5px 12px;
+  border-radius: 7.5px;
+  box-shadow: var(--shadow-bubble);
+  letter-spacing: 0.1px;
+}
